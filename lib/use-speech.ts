@@ -14,8 +14,12 @@ export function speechSupported(): boolean {
 /** Continuous=false recognition with confidence and failure reporting. */
 export function useSpeechRecognition(lang = "hi-IN") {
   const [listening, setListening] = useState(false);
+  const [supported, setSupported] = useState(false);
   const recRef = useRef<any>(null);
   const resolveRef = useRef<((r: RecognitionResult | null) => void) | null>(null);
+
+  // client-only check, computed after mount to keep SSR markup stable
+  useEffect(() => setSupported(speechSupported()), []);
 
   const listen = useCallback((): Promise<RecognitionResult | null> => {
     if (!speechSupported()) return Promise.resolve(null);
@@ -51,7 +55,7 @@ export function useSpeechRecognition(lang = "hi-IN") {
   }, []);
 
   useEffect(() => () => recRef.current?.abort(), []);
-  return { listening, listen, stop, supported: speechSupported() };
+  return { listening, listen, stop, supported };
 }
 
 /** Speak a short Hindi line; silent no-op when no voice exists. */

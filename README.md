@@ -42,9 +42,10 @@ Raasta is fully functional keyless: speech-to-text and text-to-speech are browse
 ## Dev
 
 ```bash
-npm run dev     # dev server
-npm test        # parser self-check
-npm run build   # production build
+npm run dev      # dev server
+npm test         # parser unit tests
+npm run test:e2e # Playwright end-to-end voice flow (mocked speech)
+npm run build    # production build
 ```
 
 Stack: Next.js 14 + TypeScript, Tailwind + shadcn/ui, Web Speech APIs. Spec-driven development via [OpenSpec](https://github.com/Fission-AI/OpenSpec) — see `openspec/` and `brief.md`.

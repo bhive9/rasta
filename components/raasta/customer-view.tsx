@@ -65,6 +65,16 @@ export default function CustomerView() {
 
   const navigateUrl = s.steps.find((st) => st.landmark)?.landmark;
 
+  if (s.done) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="text-6xl">🤝</div>
+        <h1 className="text-3xl font-bold">Session khatam ho gaya</h1>
+        <p className="text-white/60">Mil gaya!</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 pb-6">
       {/* driver ping */}
@@ -135,6 +145,7 @@ export default function CustomerView() {
         {tierNote && <p className="text-center text-xs text-white/40">{tierNote}</p>}
         {!supported && <p className="text-center text-xs text-white/50">Mic not supported in this browser.</p>}
         <button
+          data-testid="hold-to-speak"
           disabled={sending || !supported}
           onMouseDown={holdStart}
           onMouseUp={holdEnd}

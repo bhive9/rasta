@@ -24,6 +24,12 @@ export type Session = {
   setSteps: (s: Step[]) => void;
   done: boolean;
   setDone: (d: boolean) => void;
+  /** Driver tapped through the last step. */
+  arrived: boolean;
+  setArrived: (a: boolean) => void;
+  /** Index of the driver's current step card. */
+  current: number;
+  setCurrent: (i: number) => void;
   /** Customer asked to re-describe after driver tapped No. */
   redescribe: boolean;
   setRedescribe: (r: boolean) => void;
@@ -44,6 +50,8 @@ export function useSessionState(): Session {
   const [ping, setPing] = useState<Ping | null>(null);
   const [steps, setStepsState] = useState<Step[]>([]);
   const [done, setDone] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  const [current, setCurrent] = useState(0);
   const [redescribe, setRedescribe] = useState(false);
 
   // offline cache: read on load, write on change
@@ -55,12 +63,14 @@ export function useSessionState(): Session {
   }, []);
   const setSteps = (s: Step[]) => {
     setStepsState(s);
+    setArrived(false);
+    setCurrent(0);
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(s));
     } catch {}
   };
 
-  return { view, setView, ping, setPing, steps, setSteps, done, setDone, redescribe, setRedescribe };
+  return { view, setView, ping, setPing, steps, setSteps, done, setDone, arrived, setArrived, current, setCurrent, redescribe, setRedescribe };
 }
 
 export { Ctx as SessionContext };

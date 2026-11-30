@@ -1,20 +1,17 @@
 "use client";
 
 // Driver screen: ask for help by voice, then follow step cards.
+// Flow phase derives from session state so the demo toggle keeps it.
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
 import { speakHindi, stopSpeaking, useSpeechRecognition } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
-import type { Step } from "@/lib/steps";
-
-type Phase = "ask" | "waiting" | "guiding" | "arrived";
+import { extractLandmarkPing } from "@/lib/steps";
 
 export default function DriverView() {
   const s = useSession();
   const { listening, listen, supported } = useSpeechRecognition();
-  const [phase, setPhase] = useState<Phase>("ask");
-  const [current, setCurrent] = useState(0);
   const [typedLandmark, setTypedLandmark] = useState("");
   const [failedOnce, setFailedOnce] = useState(false);
   const [locationWeak, setLocationWeak] = useState(false);
@@ -32,15 +29,17 @@ export default function DriverView() {
     };
   }, []);
 
-  // incoming steps switch to guiding
-  useEffect(() => {
-    if (s.steps.length > 0 && phase !== "guiding" && phase !== "arrived") {
-      setPhase("guiding");
-      setCurrent(0);
-    }
-  }, [s.steps, phase]);
+  const phase = s.done
+    ? "done"
+    : s.arrived
+      ? "arrived"
+      : s.steps.length > 0
+        ? "guiding"
+        : s.ping
+          ? "waiting"
+          : "ask";
 
-  const currentStep: Step | undefined = s.steps[current];
+  const currentStep = s.steps[s.current];
 
   // announce each step in Hindi
   useEffect(() => {
@@ -54,7 +53,7 @@ export default function DriverView() {
       speakHindi(spoken);
     }
     return () => stopSpeaking();
-  }, [phase, current]);
+  }, [phase, s.current]);
 
   const askForHelp = useCallback(async () => {
     setMicError(null);
@@ -68,7 +67,6 @@ export default function DriverView() {
       }
       return;
     }
-    const { extractLandmarkPing } = await import("@/lib/steps");
     const landmark = extractLandmarkPing(result.transcript);
     let lat: number | undefined, lng: number | undefined;
     try {
@@ -82,13 +80,20 @@ export default function DriverView() {
     }
     s.setPing({ quote: result.transcript, landmark, lat, lng });
     s.setView("customer");
-    setPhase("waiting");
   }, [listen, s, failedOnce]);
 
   const advance = () => {
     if (!currentStep) return;
-    if (current + 1 < s.steps.length) setCurrent(current + 1);
-    else setPhase("arrived");
+    if (s.current + 1 < s.steps.length) s.setCurrent(s.current + 1);
+    else s.setArrived(true);
+  };
+
+  const reset = () => {
+    s.setDone(false);
+    s.setArrived(false);
+    s.setCurrent(0);
+    setFailedOnce(false);
+    setMicError(null);
   };
 
   if (phase === "ask" || phase === "waiting") {
@@ -121,7 +126,6 @@ export default function DriverView() {
                   e.preventDefault();
                   s.setPing({ quote: typedLandmark, landmark: typedLandmark });
                   s.setView("customer");
-                  setPhase("waiting");
                 }}
                 className="w-full"
               >
@@ -140,6 +144,16 @@ export default function DriverView() {
     );
   }
 
+  if (phase === "done") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+        <div className="text-6xl">🤝</div>
+        <h1 className="text-3xl font-bold">Session khatam ho gaya</h1>
+        <p className="text-white/60">Mil gaya. Safe ride!</p>
+      </div>
+    );
+  }
+
   if (phase === "guiding") {
     return (
       <div className="flex flex-1 flex-col">
@@ -154,8 +168,8 @@ export default function DriverView() {
           </span>
           <span className="text-5xl font-extrabold leading-tight">{currentStep?.text}</span>
           {currentStep?.landmark && <span className="text-lg text-white/70">📍 {currentStep.landmark}</span>}
-          {s.steps[current + 1] && (
-            <span className="text-xl text-white/30">next: {s.steps[current + 1].text}</span>
+          {s.steps[s.current + 1] && (
+            <span className="text-xl text-white/30">next: {s.steps[s.current + 1].text}</span>
           )}
           <span className="absolute bottom-10 text-sm text-white/40">tap = agla step</span>
         </button>
@@ -169,18 +183,20 @@ export default function DriverView() {
       <h1 className="text-4xl font-bold">Pahunch gaye?</h1>
       <div className="flex w-full max-w-xs flex-col gap-3">
         <button
-          onClick={() => s.setDone(true)}
+          onClick={() => {
+            reset();
+            s.setDone(true);
+          }}
           className="rounded-2xl bg-white py-5 text-xl font-bold text-black active:scale-[0.98]"
         >
           Haan, mil gaya ✅
         </button>
         <button
           onClick={() => {
+            reset();
             s.setSteps([]);
             s.setRedescribe(true);
             s.setView("customer");
-            setPhase("ask");
-            setFailedOnce(false);
           }}
           className="rounded-2xl border border-white/20 py-5 text-xl font-bold text-white active:scale-[0.98]"
         >
