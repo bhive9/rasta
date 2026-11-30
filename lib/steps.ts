@@ -64,6 +64,7 @@ function parseChunk(chunk: string): Step | null {
   const action = ACTION_WORDS.find(([re]) => re.test(t))?.[1] ?? (after || landmark ? "stop" : null);
   if (!action) return null;
   const ordinal = action === "left" || action === "right" ? (t.match(ORDINAL)?.[0] ?? undefined) : undefined;
+  const ordinalDisplay = ordinal?.replace(/pehla|pehli|pahla/i, "1st").replace(/dusra|tesra|teesra/i, (m) => (m.toLowerCase().startsWith("d") ? "2nd" : "3rd"));
   const modifier = dist ?? after ?? ordinal;
 
   const distShort = dist
@@ -81,8 +82,8 @@ function parseChunk(chunk: string): Step | null {
   } else if (action === "uturn") {
     text = ["U-TURN", distShort ? distShort + " after" : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
   } else {
-    text = ordinal
-      ? [ordinal, action.toUpperCase(), landmark?.toUpperCase()].filter(Boolean).join(" ")
+    text = ordinalDisplay
+      ? [ordinalDisplay, action.toUpperCase(), landmark?.toUpperCase()].filter(Boolean).join(" ")
       : [action.toUpperCase(), distShort ? "after " + distShort : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
   }
   return { action, text, modifier, landmark };
@@ -124,7 +125,10 @@ export function spokenText(step: Step): string {
     case "left":
     case "right":
       if (d) return `Turn ${step.action} after ${d}`;
-      if (step.modifier) return `Take the ${step.modifier} ${step.action}`;
+      if (step.modifier) {
+        const ord = step.modifier.replace(/pehla|pehli|pahla/i, "1st").replace(/dusra/i, "2nd").replace(/tesra|teesra/i, "3rd");
+        return `Take the ${ord} ${step.action}`;
+      }
       return `Turn ${step.action}`;
     case "straight":
       return d ? `Go straight for ${d}` : "Go straight";

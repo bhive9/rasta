@@ -15,7 +15,7 @@ const b = parseSteps(
 );
 assert.ok(b.length >= 4, `expected >=4 steps, got ${b.length}`);
 assert.strictEqual(b[0].action, "straight");
-assert.ok(/pehla/i.test(b[1].text), b[1].text);
+assert.ok(/1st RIGHT/.test(b[1].text), b[1].text);
 assert.ok(b.some((s) => s.landmark === "roundabout"));
 const stop = b[b.length - 1];
 assert.strictEqual(stop.action, "stop");
