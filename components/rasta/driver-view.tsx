@@ -89,7 +89,7 @@ export default function DriverView() {
       return;
     }
     if (result.error === "key-missing") {
-      setMicError("Speech key not set: add ELEVENLABS_API_KEY to .env and restart");
+      setMicError("Speech key not set: add ELEVEN_LABS_API_KEY to .env and restart");
       setShowTyped(true);
     } else if (result.error !== "empty" && failedOnce) {
       setMicError(`Could not hear that (mic error: ${result.error})`);

@@ -101,7 +101,7 @@ test("missing STT key says exactly that, with the typed fallback", async ({ page
   await mic(page).click();
   await page.waitForTimeout(150);
   await mic(page).click();
-  await expect(page.getByText(/Speech key not set: add ELEVENLABS_API_KEY/)).toBeVisible();
+  await expect(page.getByText(/Speech key not set: add ELEVEN_LABS_API_KEY/)).toBeVisible();
 });
 
 test("low-confidence STT does not guess: empty text means a retry", async ({ page }) => {

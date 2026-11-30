@@ -31,7 +31,7 @@ export default function CustomerView() {
     if (!("text" in result)) {
       setSending(false);
       if (result.error === "key-missing") {
-        setRetryMsg("Speech key not set: add ELEVENLABS_API_KEY to .env and restart");
+        setRetryMsg("Speech key not set: add ELEVEN_LABS_API_KEY to .env and restart");
       } else {
         setRetryMsg("Didn't catch that. Please try again.");
       }
