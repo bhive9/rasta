@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useSession } from "./session";
 import { useSpeechCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
-import type { Step } from "@/lib/steps";
+import type { Step } from "@/lib/translate";
 
 export default function CustomerView() {
   const s = useSession();
@@ -14,7 +14,6 @@ export default function CustomerView() {
   const [holding, setHolding] = useState(false);
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [tierNote, setTierNote] = useState<string | null>(null);
 
   const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
@@ -42,16 +41,20 @@ export default function CustomerView() {
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: result.text }),
+        body: JSON.stringify({ transcript: result.text, mode: "steps" }),
       });
       const data = await res.json();
       const steps: Step[] = data.steps ?? [];
+      if (data.keyMissing) {
+        setSending(false);
+        setRetryMsg("AI key not set: add GOOGLE_API_KEY to .env and restart");
+        return;
+      }
       if (steps.length === 0) {
         setSending(false);
         setRetryMsg("Couldn&#39;t create steps. Please try again.");
         return;
       }
-      setTierNote(data.tier === "llm" ? null : process.env.OPENAI_API_KEY ? null : "AI key not set. Using the simple parser.");
       s.setSteps(steps);
       s.setRedescribe(false);
       s.setView("driver");
@@ -143,7 +146,6 @@ export default function CustomerView() {
       {/* hold to speak */}
       <div className="mt-auto flex flex-col items-center gap-3">
         {retryMsg && <p className="text-center text-sm font-semibold text-orange-400">{retryMsg}</p>}
-        {tierNote && <p className="text-center text-xs text-white/40">{tierNote}</p>}
         <button
           data-testid="hold-to-speak"
           disabled={sending}

@@ -27,23 +27,26 @@ The app has one screen with a **demo toggle** (top right) that switches between 
 1. **Driver view** → tap the big mic, say e.g. *"Mere left pe IDFC bank hai"* (speak the way you would on a call)
 2. The app transcribes it and sends a ping (quoted line + your location) to the **Customer view**
 3. Switch the toggle to **Customer** → see the ping → **hold** the "Hold to speak" button and say directions; Rasta turns them into English step cards such as "RIGHT after 100m"
-4. The toggle auto-switches back to **Driver** → full-screen step cards, one at a time, with Hindi audio; tap to advance
-5. "Pahunch gaye?" → Yes ends the session
+4. The toggle auto-switches back to **Driver** → full-screen step cards, one at a time, with spoken English audio; tap to advance
+5. "Reached?" → Yes ends the session
 
-Note: speech recognition needs a Chromium browser (Chrome/Edge) and mic permission; other browsers get a typed-landmark fallback.
+Note: the mic records in any browser (Chromium recommended) and transcribes through the server; if a key is missing you get a clear message and a typed-landmark fallback.
 
 ## Keys (all optional)
 
-Rasta is fully functional keyless: speech-to-text and text-to-speech are browser APIs, and a built-in Hinglish parser turns speech into steps. Optional upgrades via `.env.example`:
+Rasta needs two keys for the voice flow, both in `.env`:
 
-- `OPENAI_API_KEY`: LLM translation (better with messy, multi-step Hinglish); falls back to the parser if unset or failing
-- `NEXT_PUBLIC_GOOGLE_MAPS_KEY`: Street View image in the ping; features show a "key not set" placeholder without it
+- `ELEVENLABS_API_KEY`: speech-to-text (ElevenLabs Scribe) for driver and customer speech
+- `GOOGLE_API_KEY`: Gemini turns the transcript into route steps and extracts landmarks
+- `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (optional): Street View image in the ping; a "key not set" placeholder without it
+
+The app itself starts keyless: the main screen renders, and key-gated features show a clear message instead of failing.
 
 ## Dev
 
 ```bash
 npm run dev      # dev server
-npm test         # parser unit tests
+npm test         # API unit tests
 npm run test:e2e # Playwright end-to-end voice flow (mocked speech)
 npm run build    # production build
 ```

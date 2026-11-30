@@ -23,17 +23,28 @@ function sttReturns(page: Page, text: string | { status: number }) {
   );
 }
 
+/** Script what Gemini answers for the next translation. */
+function geminiReturns(page: Page, data: unknown, status = 200) {
+  return page.route("**/api/translate", (route) => route.fulfill({ status, json: data }));
+}
+
+const PING = { landmark: "Idfc Bank" };
+const RIGHT_STEPS = { steps: [{ action: "right", text: "RIGHT after 100m", speak: "Turn right after 100 meters" }] };
+const LEFT_STEPS = { steps: [{ action: "left", text: "LEFT", speak: "Turn left" }] };
+
 /** Driver: tap to record, tap again to send. */
 async function driverSpeaks(page: Page, text: string | { status: number }) {
   await sttReturns(page, text);
+  await geminiReturns(page, PING);
   await mic(page).click(); // start recording
   await page.waitForTimeout(150); // speak while recording
   await mic(page).click(); // stop and send
 }
 
 /** Customer: hold to record, release to send. */
-async function customerSpeaks(page: Page, text: string | { status: number }) {
+async function customerSpeaks(page: Page, text: string | { status: number }, steps: unknown = RIGHT_STEPS) {
   await sttReturns(page, text);
+  await geminiReturns(page, steps);
   await hold(page).dispatchEvent("mousedown");
   await page.waitForTimeout(150); // speak while held
   await hold(page).dispatchEvent("mouseup");
@@ -119,7 +130,7 @@ test("customer self-correction replaces the previous instruction", async ({ page
   await page.getByRole("button", { name: /Not yet/ }).click();
   await expect(page.getByText("The driver says the route seems wrong. Please describe it again.")).toBeVisible();
 
-  await customerSpeaks(page, CUSTOMER_LEFT);
+  await customerSpeaks(page, CUSTOMER_LEFT, LEFT_STEPS);
   await expect(page.getByText(/LEFT/).first()).toBeVisible();
   await expect(page.getByText(/RIGHT/)).toBeHidden();
 });

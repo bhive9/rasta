@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
 import { speakStep, stopSpeaking, useSpeechCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
-import { extractLandmarkPing, spokenText } from "@/lib/steps";
+
 
 export default function DriverView() {
   const s = useSession();
@@ -46,7 +46,7 @@ export default function DriverView() {
   // speak each step so the driver does not need to look
   useEffect(() => {
     if (phase === "guiding" && currentStep) {
-      speakStep(spokenText(currentStep));
+      speakStep(currentStep.speak || currentStep.text);
     }
     return () => stopSpeaking();
   }, [phase, s.current]);
@@ -61,7 +61,19 @@ export default function DriverView() {
     }
     const result = await stop();
     if ("text" in result) {
-      const landmark = extractLandmarkPing(result.text);
+      // Gemini extracts the landmark from the driver's words
+      const pingRes = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: result.text, mode: "ping" }),
+      });
+      const ping = await pingRes.json().catch(() => ({}));
+      if (ping.keyMissing) {
+        setMicError("AI key not set: add GOOGLE_API_KEY to .env and restart. Or type the landmark below.");
+        setShowTyped(true);
+        return;
+      }
+      const landmark = typeof ping.landmark === "string" && ping.landmark ? ping.landmark : undefined;
       let lat: number | undefined, lng: number | undefined;
       try {
         const pos = await new Promise<GeolocationPosition>((res, rej) =>
