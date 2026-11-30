@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { MOCK_SPEECH } from "./mock-speech";
 
 test.beforeEach(async ({ context, page }) => {
-  await context.grantPermissions(["geolocation"], { origin: "http://localhost:3100" });
+  await context.grantPermissions(["geolocation", "microphone"], { origin: "http://localhost:3100" });
   await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946 });
   await page.addInitScript(MOCK_SPEECH);
   await page.goto("/");
@@ -68,7 +68,7 @@ test("low-confidence customer speech asks to retry, does not generate steps", as
   await page.waitForTimeout(150);
   await hold(page).dispatchEvent("mouseup");
 
-  await expect(page.getByText("Didn't catch that. Please try again.")).toBeVisible();
+  await expect(page.getByText(/Didn't catch that/)).toBeVisible();
   await toggleTo(page, "driver");
   await expect(page.getByText("Waiting for your customer")).toBeVisible(); // still waiting, no cards
   await expect(page.getByText("RIGHT after 100m")).toBeHidden();
@@ -98,6 +98,24 @@ test("customer self-correction replaces the previous instruction", async ({ page
 
   await expect(page.getByText(/LEFT/)).toBeVisible();
   await expect(page.getByText(/RIGHT/)).toBeHidden();
+});
+
+test("broken browser recognition falls back to server transcription", async ({ page }) => {
+  await page.evaluate(() => { (window as any).__speechError = "network"; });
+  // server STT available and working
+  await page.route("**/api/transcribe", (route) =>
+    route.fulfill({ json: { text: "Mere left pe IDFC bank hai" } })
+  );
+  await mic(page).click();
+  await expect(page.getByText("The driver says")).toBeVisible();
+  await expect(page.getByText("Mere left pe IDFC bank hai")).toBeVisible();
+});
+
+test("broken browser recognition without an STT key shows the error code and typed input", async ({ page }) => {
+  await page.evaluate(() => { (window as any).__speechError = "network"; });
+  await mic(page).click();
+  await expect(page.getByText(/mic error: network/i)).toBeVisible();
+  await expect(page.getByPlaceholder(/Type the landmark/)).toBeVisible();
 });
 
 test("denied mic permission asks for access, not a retry", async ({ page }) => {

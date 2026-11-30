@@ -4,13 +4,13 @@
 
 import { useRef, useState } from "react";
 import { useSession } from "./session";
-import { useSpeechRecognition } from "@/lib/use-speech";
+import { useVoiceCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
 import type { Step } from "@/lib/steps";
 
 export default function CustomerView() {
   const s = useSession();
-  const { listening, listen, stop, supported } = useSpeechRecognition();
+  const { listening, listen, stop, resolveCapture, startRecording, supported } = useVoiceCapture();
   const [holding, setHolding] = useState(false);
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -19,10 +19,11 @@ export default function CustomerView() {
 
   const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
-  const holdStart = () => {
+  const holdStart = async () => {
     setRetryMsg(null);
     setHolding(true);
-    listenRef.current = listen(); // recording starts on press
+    await startRecording(); // parallel recording for the server STT fallback
+    listenRef.current = listen(); // recognition starts on press
   };
 
   const holdEnd = async () => {
@@ -30,15 +31,17 @@ export default function CustomerView() {
     setHolding(false);
     setSending(true);
     stop(); // release ends the recording
-    const result = await listenRef.current;
-    if (result?.error === "not-allowed" || result?.error === "service-not-allowed") {
+    const pending = listenRef.current ?? listen();
+    listenRef.current = null;
+    const result = await resolveCapture(pending);
+    if (result.error === "not-allowed" || result.error === "service-not-allowed") {
       setSending(false);
       setRetryMsg("Mic access is off. Allow the mic and try again.");
       return;
     }
-    if (!result || result.confidence < 0.5) {
+    if (result.confidence < 0.5) {
       setSending(false);
-      setRetryMsg("Didn't catch that. Please try again.");
+      setRetryMsg(`Didn't catch that${result.error ? ` (mic error: ${result.error})` : ""}. Please try again.`);
       return;
     }
     try {

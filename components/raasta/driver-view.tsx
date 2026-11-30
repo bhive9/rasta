@@ -5,13 +5,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
-import { speakStep, stopSpeaking, useSpeechRecognition } from "@/lib/use-speech";
+import { speakStep, stopSpeaking, useVoiceCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
 import { extractLandmarkPing, spokenText } from "@/lib/steps";
 
 export default function DriverView() {
   const s = useSession();
-  const { listening, listen, supported } = useSpeechRecognition();
+  const { listening, capture, startRecording, supported } = useVoiceCapture();
   const [typedLandmark, setTypedLandmark] = useState("");
   // "Type" in the error message opens the typed-landmark input
   const [failedOnce, setFailedOnce] = useState(false);
@@ -52,22 +52,24 @@ export default function DriverView() {
 
   const askForHelp = useCallback(async () => {
     setMicError(null);
-    const result = await listen();
-    const err = !result || result.confidence < 0.5 ? (!result ? null : result.error ?? "low-confidence") : undefined;
+    await startRecording(); // parallel recording for the server STT fallback
+    const result = await capture();
+    const err = result.error ?? (result.confidence < 0.5 ? "low-confidence" : undefined);
     if (err !== undefined) {
+      const technical = ["network", "aborted", "unknown"].includes(err);
       if (err === "not-allowed" || err === "service-not-allowed") {
         setMicError("Mic access is off. Allow the mic, then tap again.");
       } else if (err === "audio-capture") {
         setMicError("No microphone found. Type the landmark instead.");
-      } else if (failedOnce && err !== "low-confidence") {
-        setMicError("Could not hear that. Type the landmark instead.");
+      } else if (technical || failedOnce) {
+        // technical failures will not improve on a retry; show the real problem
+        setMicError(`Could not hear that (mic error: ${err}). Type the landmark instead.`);
       } else {
         setFailedOnce(true);
         setMicError("Say it once more");
       }
       return;
     }
-    if (!result) return; // unreachable, satisfies the type checker
     const landmark = extractLandmarkPing(result.transcript);
     let lat: number | undefined, lng: number | undefined;
     try {
@@ -81,7 +83,7 @@ export default function DriverView() {
     }
     s.setPing({ quote: result.transcript, landmark, lat, lng });
     s.setView("customer");
-  }, [listen, s, failedOnce]);
+  }, [capture, startRecording, s, failedOnce]);
 
   const advance = () => {
     if (!currentStep) return;
