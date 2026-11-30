@@ -2,7 +2,7 @@
 
 ## Why
 
-Wisprflow hackathon submission due 30 Nov 11:59 pm: a working Raasta prototype is the deliverable (runnable code + demo video + deck). Raasta helps lost delivery drivers get voice directions from customers, translated into simple on-screen steps. Nothing exists yet; this change builds the whole MVP.
+Wisprflow hackathon submission due 30 Nov 11:59 pm: a working Rasta prototype is the deliverable (runnable code + demo video + deck). Rasta helps lost delivery drivers get voice directions from customers, translated into simple on-screen steps. Nothing exists yet; this change builds the whole MVP.
 
 ## What Changes
 

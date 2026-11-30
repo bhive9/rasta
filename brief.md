@@ -1,4 +1,4 @@
-# Raasta: Product Brief (prototype scope)
+# Rasta: Product Brief (prototype scope)
 
 Mobile web app prototype that helps lost delivery drivers get voice directions from customers, translated into simple on-screen steps.
 
@@ -31,8 +31,8 @@ Mobile web app prototype that helps lost delivery drivers get voice directions f
 ## Cut from the prototype (pitch-deck material for the finale)
 
 - Push notifications (in-app ping instead; demo toggle switches views).
-- Always-listening trigger phrase ("help"/"madad"/"raasta batao").
-- GPS-drift contradiction detection ("Raasta alag lag raha hai" after 20s off-route).
+- Always-listening trigger phrase ("help"/"madad"/"rasta batao").
+- GPS-drift contradiction detection ("Rasta alag lag raha hai" after 20s off-route).
 - 60s customer silence → one-tap call.
 - Noise-suppression tuning.
 - Live GPS auto-advance of steps (tap-advance in the prototype).

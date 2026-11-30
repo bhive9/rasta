@@ -36,7 +36,7 @@
 
 ## 6. Docker and integration
 
-- [ ] 6.1 Add Dockerfile (multi-stage) and `docker-compose.yml` exposing 3000:3000, verify `docker compose up` from a clean checkout shows the Raasta main screen with no keys and no .env
+- [ ] 6.1 Add Dockerfile (multi-stage) and `docker-compose.yml` exposing 3000:3000, verify `docker compose up` from a clean checkout shows the Rasta main screen with no keys and no .env
 - [x] 6.2 Run the full demo path end-to-end (driver request → ping → hold-to-speak → steps → completion) with zero keys and confirm 300+ lines of own code, `git status` clean after commit
 - [ ] 6.3 Create the public GitHub repo, push main, and verify the commit history starts after the hackathon window (submission requirement: public repo, own commits)
 - [x] 6.4 Add a Playwright e2e suite for the full voice flow with mocked speech recognition (driver ping → hold-to-speak → step cards → completion) and fix every bug it catches, verify `npm run test:e2e` passes

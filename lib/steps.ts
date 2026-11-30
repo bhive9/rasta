@@ -1,4 +1,4 @@
-// Raasta direction translation: deterministic Hinglish parser (tier 1)
+// Rasta direction translation: deterministic Hinglish parser (tier 1)
 // plus LLM path (tier 2, key-gated). One interface: translateToSteps.
 
 export type StepAction = "straight" | "left" | "right" | "uturn" | "stop";

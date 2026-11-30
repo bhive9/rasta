@@ -10,7 +10,7 @@ schema: spec-driven
 #     Write all artifacts in Spanish
 
 context: |
-  Raasta — Wisprflow hackathon prototype, not a full product. Submission deadline 30 Nov 11:59 pm.
+  Rasta — Wisprflow hackathon prototype, not a full product. Submission deadline 30 Nov 11:59 pm.
   Must start keyless via docker-compose.yml on an exposed port; optional keys documented in .env.example with a "key not set" UI fallback.
   Next.js + TypeScript. Single mobile-first web app, two views (Driver / Customer) switched by a demo toggle. UI inspired by Uber's design system.
   Voice core ships in two tiers: deterministic Hinglish step parser works with zero keys; LLM translation upgrades quality when a key is set.

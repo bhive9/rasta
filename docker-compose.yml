@@ -3,7 +3,7 @@ services:
     build: .
     ports:
       - "3000:3000"
-    # No environment variables needed — Raasta starts fully keyless.
+    # No environment variables needed: Rasta starts fully keyless.
     # Optional: mount a .env for the LLM/Maps upgrade tiers.
     # env_file:
     #   - .env

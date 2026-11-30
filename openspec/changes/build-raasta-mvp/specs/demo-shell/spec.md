@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provides the Raasta app shell: one Next.js mobile-first web app hosting the Driver and Customer views, switched by a demo toggle, that starts keyless under Docker and degrades gracefully when optional keys are absent.
+Provides the Rasta app shell: one Next.js mobile-first web app hosting the Driver and Customer views, switched by a demo toggle, that starts keyless under Docker and degrades gracefully when optional keys are absent.
 
 ## ADDED Requirements
 
@@ -32,11 +32,11 @@ The app SHALL ship a `.env.example` with placeholder values for every optional k
 - **THEN** the UI shows a "key not set" message and the app continues on its keyless path
 
 ### Requirement: One-command Docker start
-The repo SHALL include a `docker-compose.yml` that starts the app on an exposed port showing the Raasta main screen, not a default server page.
+The repo SHALL include a `docker-compose.yml` that starts the app on an exposed port showing the Rasta main screen, not a default server page.
 
 #### Scenario: Docker start
 - **WHEN** `docker compose up` is run from a clean checkout
-- **THEN** the exposed port serves the Raasta main screen
+- **THEN** the exposed port serves the Rasta main screen
 
 ### Requirement: Mobile-first layout
 The app SHALL render its views in a mobile-first layout sized for a mounted phone screen.

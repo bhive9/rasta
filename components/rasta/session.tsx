@@ -43,7 +43,7 @@ export function useSession(): Session {
   return s;
 }
 
-const CACHE_KEY = "raasta.steps";
+const CACHE_KEY = "rasta.steps";
 
 export function useSessionState(): Session {
   const [view, setView] = useState<View>("driver");

@@ -1,5 +1,5 @@
-import RaastaApp from "@/components/raasta/raasta-app";
+import RastaApp from "@/components/rasta/rasta-app";
 
 export default function Home() {
-  return <RaastaApp />;
+  return <RastaApp />;
 }

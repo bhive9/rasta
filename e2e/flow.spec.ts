@@ -1,5 +1,5 @@
-// E2E: the full Raasta voice flow, spec'd in
-// openspec/changes/build-raasta-mvp/specs/*, driven with scripted speech.
+// E2E: the full Rasta voice flow, spec'd in
+// openspec/changes/build-rasta-mvp/specs/*, driven with scripted speech.
 import { test, expect, type Page } from "@playwright/test";
 import { MOCK_SPEECH } from "./mock-speech";
 

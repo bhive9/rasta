@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Raasta",
+  title: "Rasta",
   description: "Voice directions from customers, for lost delivery drivers.",
 };
 
