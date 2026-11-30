@@ -1,0 +1,69 @@
+"use client";
+
+// Browser speech recognition + synthesis. Keyless; Chrome-leaning,
+// with graceful fallbacks.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+type RecognitionResult = { transcript: string; confidence: number };
+
+export function speechSupported(): boolean {
+  return typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+}
+
+/** Continuous=false recognition with confidence and failure reporting. */
+export function useSpeechRecognition(lang = "hi-IN") {
+  const [listening, setListening] = useState(false);
+  const recRef = useRef<any>(null);
+  const resolveRef = useRef<((r: RecognitionResult | null) => void) | null>(null);
+
+  const listen = useCallback((): Promise<RecognitionResult | null> => {
+    if (!speechSupported()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const rec = new Ctor();
+      rec.lang = lang;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      recRef.current = rec;
+      resolveRef.current = resolve;
+      rec.onresult = (e: any) => {
+        const r = e.results[0][0];
+        resolve({ transcript: r.transcript, confidence: r.confidence ?? 0 });
+      };
+      rec.onerror = () => {
+        resolveRef.current?.(null);
+        resolveRef.current = null;
+      };
+      rec.onend = () => {
+        setListening(false);
+        resolveRef.current?.(null);
+        resolveRef.current = null;
+      };
+      setListening(true);
+      rec.start();
+    });
+  }, [lang]);
+
+  const stop = useCallback(() => {
+    recRef.current?.stop();
+    setListening(false);
+  }, []);
+
+  useEffect(() => () => recRef.current?.abort(), []);
+  return { listening, listen, stop, supported: speechSupported() };
+}
+
+/** Speak a short Hindi line; silent no-op when no voice exists. */
+export function speakHindi(text: string) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "hi-IN";
+  u.rate = 0.95;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+export function stopSpeaking() {
+  window.speechSynthesis?.cancel();
+}
