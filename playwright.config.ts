@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // Tests run on a separate port so they always start a fresh server for the
-// current build — a reused stale server silently 400s its chunks.
+// current build: a reused stale server silently 400s its chunks.
 const PORT = 3100;
 
 export default defineConfig({

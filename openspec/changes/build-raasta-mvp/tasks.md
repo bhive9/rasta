@@ -30,7 +30,7 @@
 ## 5. Driver guidance
 
 - [x] 5.1 Build the step-card screen: one full-screen high-contrast card, ≤6 words, icon, greyed next step, verify with the parsed brief example
-- [x] 5.2 Add tap-to-advance and Hindi TTS per step (`hi-IN` speechSynthesis, silent degrade), verify tap advances and audio fires when a voice exists
+- [x] 5.2 Add tap-to-advance and spoken English step lines (`en-IN` speechSynthesis, silent degrade), verify tap advances and audio fires when a voice exists
 - [x] 5.3 Add the completion flow ("Pahunch gaye?" Yes/No, "mil gaya" ends session, No prompts customer re-describe), verify both branches on both views
 - [x] 5.4 Cache steps in localStorage and show the "Location weak" banner when network/GPS is gone, verify offline steps remain viewable with banner
 

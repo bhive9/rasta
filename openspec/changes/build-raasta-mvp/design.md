@@ -15,9 +15,10 @@ Non-Goals: push notifications, wake-word listening, GPS-drift detection, calling
 - **Single Next.js (App Router) + TypeScript app, no separate backend.** Client components run speech recognition, TTS, geolocation; one server route (`/api/translate`) calls the LLM when a key exists. Fewest moving parts; Docker is a plain Node build. Alternative (separate FastAPI voice service) rejected: two containers, two ports, no demo gain.
 - **Session state in plain React context, not a database or module store.** The demo toggle switches views in one browser, so driver and customer state live in one client-side tree; localStorage only for the offline-steps cache the spec asks for. No server-side session.
 - **Speech recognition: Web Speech API (`webkitSpeechRecognition`) with a single `hi-IN` locale, which carries English words within Hindi speech.** Keyless, in-browser. Risk: Chrome-only; acceptable for a demo. Low confidence = result confidence below threshold or empty final result.
-- **Translation tiers behind one interface `translateToSteps(text) → Step[]`.** Tier 1: deterministic parser — regex/keyword rules for actions (left/right/seedha/straight/U-turn/wapas/stop), Hindi numerals and units (meter, "pehla/1st", "3 ghar chhodke"), landmark extraction (proper-noun-ish phrase after "pe/par/daal do"). Tier 2: fetch to an OpenAI-compatible endpoint with a strict JSON prompt; on any failure, tier 1 output is returned. One interface keeps the UI oblivious to the tier.
-- **TTS: `speechSynthesis` with `hi-IN` voice.** Keyless; degrade silently if no Hindi voice installed.
+- **Translation tiers behind one interface `translateToSteps(text) → Step[]`.** Tier 1: deterministic parser: regex/keyword rules for actions (left/right/seedha/straight/U-turn/wapas/stop), Hindi numerals and units (meter, "pehla/1st", "3 ghar chhodke"), landmark extraction (proper-noun-ish phrase after "pe/par/daal do"). Tier 2: fetch to an OpenAI-compatible endpoint with a strict JSON prompt; on any failure, tier 1 output is returned. One interface keeps the UI oblivious to the tier.
+- **TTS: `speechSynthesis` with an `en-IN` voice, reading a simple English line per step.** Keyless; degrade silently when no voice exists.
 - **Maps enrichment: no SDK.** Places search and Street View are plain image/link requests built from the key; without a key, render a "key not set" card. A pin is drawn as a styled div, not a tile map.
+- **Typeface: Inter via next/font/google, close free stand-in for Uber Move.**
 - **Styling: Tailwind CSS + shadcn/ui components copied into the repo.** Restyle the copied primitives toward Uber's language: black/white, huge type, high-contrast cards. Radix-based primitives give hold-to-speak press behavior, toasts and dialogs for free; MUI/Ant rejected as too heavy and wrong-looking for this.
 - **Docker: multi-stage Node build, `next start` on port 3000, `docker-compose.yml` maps `3000:3000`.**
 
@@ -25,7 +26,7 @@ Non-Goals: push notifications, wake-word listening, GPS-drift detection, calling
 
 - [Web Speech API unsupported in some browsers] → Detect and show a typed-landmark fallback immediately, not just after two failures.
 - [Deterministic parser misses unusual phrasing] → Acceptable: demo script uses known phrasings; LLM tier covers real-world variety when key is set.
-- [No Hindi TTS voice on the demo machine] → Check early; English fallback voice is acceptable for the video.
+- [No English TTS voice on the demo machine] → Check early; any English voice works for the video.
 - [Geolocation requires HTTPS or localhost] → Demo runs locally / via https preview; noted in README.
 - [Single-browser session state lost on refresh] → localStorage cache of steps; refresh mid-demo replays last state.
 

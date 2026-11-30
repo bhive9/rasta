@@ -58,11 +58,11 @@ export function useSpeechRecognition(lang = "hi-IN") {
   return { listening, listen, stop, supported };
 }
 
-/** Speak a short Hindi line; silent no-op when no voice exists. */
-export function speakHindi(text: string) {
+/** Speak a short step line in English; silent no-op when no voice exists. */
+export function speakStep(text: string) {
   if (typeof window === "undefined" || !window.speechSynthesis) return;
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "hi-IN";
+  u.lang = "en-IN";
   u.rate = 0.95;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);

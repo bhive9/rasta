@@ -7,7 +7,7 @@ import { parseSteps, extractLandmarkPing } from "../lib/steps.ts";
 const a = parseSteps("Yaha se 100 meter right le lo");
 assert.strictEqual(a.length, 1);
 assert.strictEqual(a[0].action, "right");
-assert.strictEqual(a[0].text, "100m baad RIGHT");
+assert.strictEqual(a[0].text, "RIGHT after 100m");
 
 // long multi-step utterance from the brief
 const b = parseSteps(
@@ -21,6 +21,7 @@ const stop = b[b.length - 1];
 assert.strictEqual(stop.action, "stop");
 assert.ok(stop.landmark?.includes("Gupta"), stop.landmark);
 assert.ok(/3 ghar/.test(stop.modifier ?? ""), stop.modifier);
+assert.ok(/^STOP/.test(stop.text), stop.text);
 
 // driver ping landmark
 assert.ok(extractLandmarkPing("Mere left pe IDFC bank hai")?.toLowerCase().includes("idfc"));

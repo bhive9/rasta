@@ -33,7 +33,7 @@ export default function CustomerView() {
     const result = await listenRef.current;
     if (!result || result.confidence < 0.5) {
       setSending(false);
-      setRetryMsg("Samajh nahi aaya, dobara bolein 🙏");
+      setRetryMsg("Didn't catch that. Please try again.");
       return;
     }
     try {
@@ -46,15 +46,15 @@ export default function CustomerView() {
       const steps: Step[] = data.steps ?? [];
       if (steps.length === 0) {
         setSending(false);
-        setRetryMsg("Steps nahi bane, dobara bolein 🙏");
+        setRetryMsg("Couldn&#39;t create steps. Please try again.");
         return;
       }
-      setTierNote(data.tier === "llm" ? null : process.env.OPENAI_API_KEY ? null : "AI key not set — simple parser mode");
+      setTierNote(data.tier === "llm" ? null : process.env.OPENAI_API_KEY ? null : "AI key not set. Using the simple parser.");
       s.setSteps(steps);
       s.setRedescribe(false);
       s.setView("driver");
     } catch {
-      setRetryMsg("Network problem — dobara try karo");
+      setRetryMsg("Network problem. Please try again.");
     }
     setSending(false);
   };
@@ -68,9 +68,8 @@ export default function CustomerView() {
   if (s.done) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <div className="text-6xl">🤝</div>
-        <h1 className="text-3xl font-bold">Session khatam ho gaya</h1>
-        <p className="text-white/60">Mil gaya!</p>
+        <h1 className="text-3xl font-bold">Session ended</h1>
+        <p className="text-white/60">Delivered!</p>
       </div>
     );
   }
@@ -80,17 +79,17 @@ export default function CustomerView() {
       {/* driver ping */}
       {s.ping ? (
         <div className="rounded-2xl bg-white p-4 text-black">
-          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Driver bol raha hai</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">The driver says</p>
           <p className="mt-1 text-lg font-semibold leading-snug">“{s.ping.quote}”</p>
-          {s.ping.landmark && <p className="mt-1 text-sm text-neutral-600">📍 {s.ping.landmark}</p>}
+          {s.ping.landmark && <p className="mt-1 text-sm text-neutral-600">Landmark: {s.ping.landmark}</p>}
           <div className="mt-3 overflow-hidden rounded-xl">
             {pinUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={pinUrl} alt="Driver location" className="h-32 w-full object-cover" />
             ) : (
               <div className="flex h-32 w-full items-center justify-center bg-neutral-100 text-sm text-neutral-500">
-                {mapsKey ? (s.ping.lat ? "Location missing" : "Key not set — Street View off")
-                  : "Key not set — map/Street View off"}
+                {mapsKey ? (s.ping.lat ? "Location missing" : "Key not set. Map preview off.")
+                  : "Key not set. Map preview off."}
               </div>
             )}
           </div>
@@ -101,29 +100,29 @@ export default function CustomerView() {
               rel="noreferrer"
               className="mt-3 block rounded-xl bg-black py-3 text-center text-sm font-bold text-white"
             >
-              Driver ki location dekho
+              Open driver location
             </a>
           )}
         </div>
       ) : (
         <div className="rounded-2xl border border-white/20 bg-white/5 p-6 text-center text-white/60">
-          Driver ka ping yaha aayega. Demo me Driver view se mic dabao.
+          The driver&#39;s ping will appear here. Tap the mic in the Driver view.
         </div>
       )}
 
       {s.redescribe && (
         <div className="rounded-xl bg-orange-500/20 px-4 py-3 text-center text-sm font-semibold text-orange-300">
-          Driver bol raha hai raasta alag lag raha hai — dobara describe karo
+          The driver says the route seems wrong. Please describe it again.
         </div>
       )}
 
-      {/* current steps preview */}
+      {/* steps sent so far */}
       {s.steps.length > 0 && !s.redescribe && (
         <div className="rounded-2xl border border-white/15 bg-white/5 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Bheje gaye steps</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-white/50">Steps sent</p>
           <ol className="mt-2 space-y-1 text-sm">
             {s.steps.map((st, i) => (
-              <li key={i}>{i + 1}. {st.text}{st.landmark ? ` — ${st.landmark}` : ""}</li>
+              <li key={i}>{i + 1}. {st.text}{st.landmark ? ` (${st.landmark})` : ""}</li>
             ))}
           </ol>
           {navigateUrl && (
@@ -133,7 +132,7 @@ export default function CustomerView() {
               rel="noreferrer"
               className="mt-3 block rounded-xl bg-white py-2.5 text-center text-sm font-bold text-black"
             >
-              Navigate: {navigateUrl} →
+              Navigate to {navigateUrl}
             </a>
           )}
         </div>
@@ -143,7 +142,7 @@ export default function CustomerView() {
       <div className="mt-auto flex flex-col items-center gap-3">
         {retryMsg && <p className="text-center text-sm font-semibold text-orange-400">{retryMsg}</p>}
         {tierNote && <p className="text-center text-xs text-white/40">{tierNote}</p>}
-        {!supported && <p className="text-center text-xs text-white/50">Mic not supported in this browser.</p>}
+        {!supported && <p className="text-center text-xs text-white/50">Mic is not supported in this browser.</p>}
         <button
           data-testid="hold-to-speak"
           disabled={sending || !supported}
@@ -157,11 +156,11 @@ export default function CustomerView() {
             (sending || !supported) && "opacity-50"
           )}
         >
-          {sending ? "…" : holding ? "sun raha hu…" : "Hold to speak"}
+          {sending ? "…" : holding ? "Listening…" : "Hold to speak"}
         </button>
-        <p className="text-xs text-white/40">Dabaye rakho, chhod do — bas</p>
+        <p className="text-xs text-white/40">Hold while speaking, release to send</p>
         <button onClick={() => s.setDone(true)} className="text-sm font-semibold text-white/60 underline underline-offset-4">
-          mil gaya — session khatam
+          End session
         </button>
       </div>
     </div>

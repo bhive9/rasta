@@ -2,12 +2,12 @@
 
 ## Purpose
 
-The driver-facing guidance screen: full-screen high-contrast step cards readable in under a 2-second glance, tap-to-advance, spoken Hindi audio, and the completion flow.
+The driver-facing guidance screen: full-screen high-contrast step cards readable in under a 2-second glance, tap-to-advance, a spoken step line in simple English, and the completion flow.
 
 ## ADDED Requirements
 
 ### Requirement: One step at a time
-The Driver view SHALL show one route step at a time as a full-screen, high-contrast card with a large directional icon and at most 6 words of text, e.g. "100m baad RIGHT", with the next step shown greyed below.
+The Driver view SHALL show one route step at a time as a full-screen, high-contrast card with a large directional icon and at most 6 words of text in simple English, e.g. "RIGHT after 100m", with the next step shown greyed below.
 
 #### Scenario: Steps displayed
 - **WHEN** steps exist for the driver
@@ -20,8 +20,8 @@ The driver SHALL advance to the next step by tapping the card.
 - **WHEN** the driver taps the current step card
 - **THEN** the next step becomes current
 
-### Requirement: Hindi audio per step
-The system SHALL speak a short Hindi line for the current step via browser speech synthesis, e.g. "100 meter baad right".
+### Requirement: Spoken step line in English
+The system SHALL speak a short English line for the current step via browser speech synthesis, e.g. "Turn right after 100 meters".
 
 #### Scenario: Step announced
 - **WHEN** a new step becomes current

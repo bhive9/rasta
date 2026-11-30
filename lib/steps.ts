@@ -69,15 +69,21 @@ function parseChunk(chunk: string): Step | null {
   const distShort = dist
     ? dist.replace(/metre|meter|meeter/, "m").replace(/kilometer/, "km").replace(/\s+(m|km)\b/, "$1")
     : undefined;
+  // counts are spoken as "3 ghar chhod"; display them in English
+  const afterDisplay = after
+    ? "after " + after.replace(/\bghar\w*|makaan\b/, "houses").replace(/\bhouse\b/, "houses").replace(/\bchhod\w*\s*/, "")
+    : undefined;
   let text: string;
   if (action === "stop") {
-    text = ["RUKO", after ? "— " + after : distShort ? distShort + " baad" : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
+    text = ["STOP", afterDisplay ?? (distShort ? distShort + " after" : ""), landmark?.toUpperCase()].filter(Boolean).join(" ");
   } else if (action === "straight") {
-    text = ["SEEDHA", distShort ? distShort + " tak" : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
+    text = ["STRAIGHT", distShort, landmark?.toUpperCase()].filter(Boolean).join(" ");
   } else if (action === "uturn") {
-    text = ["U-TURN", distShort ? distShort + " baad" : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
+    text = ["U-TURN", distShort ? distShort + " after" : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
   } else {
-    text = [ordinal ?? (distShort ? distShort + " baad" : ""), action.toUpperCase(), landmark?.toUpperCase()].filter(Boolean).join(" ");
+    text = ordinal
+      ? [ordinal, action.toUpperCase(), landmark?.toUpperCase()].filter(Boolean).join(" ")
+      : [action.toUpperCase(), distShort ? "after " + distShort : "", landmark?.toUpperCase()].filter(Boolean).join(" ");
   }
   return { action, text, modifier, landmark };
 }
@@ -97,7 +103,9 @@ export function parseSteps(transcript: string): Step[] {
     if (last && s.action === "stop" && last.action === "stop") {
       last.landmark = last.landmark ?? s.landmark;
       last.modifier = s.modifier ?? last.modifier;
-      last.text = ["RUKO", s.modifier ? "— " + s.modifier : "", (last.landmark ?? s.landmark ?? "").toUpperCase()].filter(Boolean).join(" ");
+      last.text = ["STOP", s.text.replace(/^STOP\s*/, ""), (last.landmark ?? s.landmark ?? "").toUpperCase()]
+        .filter((p, i, a) => p && a.indexOf(p) === i)
+        .join(" ");
       continue;
     }
     steps.push(s);
@@ -106,7 +114,26 @@ export function parseSteps(transcript: string): Step[] {
   return steps;
 }
 
-const SYSTEM_PROMPT = `You translate Indian customer voice directions into ordered route steps for a delivery driver. Reply ONLY with JSON: {"steps":[{"action":"straight|left|right|uturn|stop","modifier":"100m|1st|3 ghar|","landmark":"Gupta Dental|","text":"<=6 words like '100m baad RIGHT'"}]}. Keep Hinglish as-is in text. Order steps as spoken.`;
+const SYSTEM_PROMPT = `You translate Indian customer voice directions into ordered route steps for a delivery driver. Reply ONLY with JSON: {"steps":[{"action":"straight|left|right|uturn|stop","modifier":"100m|1st|3 ghar|","landmark":"Gupta Dental|","text":"<=6 English words like 'RIGHT after 100m'"}]}. The driver reads English; keep card text in simple English. Order steps as spoken.`;
+
+/** The line spoken aloud for a step, in simple English. */
+export function spokenText(step: Step): string {
+  const m = step.modifier?.match(/(\d+(?:\.\d+)?)\s*(m|km)/i);
+  const d = m ? (m[2].toLowerCase() === "km" ? `${m[1]} kilometers` : `${m[1]} meters`) : undefined;
+  switch (step.action) {
+    case "left":
+    case "right":
+      if (d) return `Turn ${step.action} after ${d}`;
+      if (step.modifier) return `Take the ${step.modifier} ${step.action}`;
+      return `Turn ${step.action}`;
+    case "straight":
+      return d ? `Go straight for ${d}` : "Go straight";
+    case "uturn":
+      return "Take a U turn";
+    case "stop":
+      return step.landmark ? `Stop at ${step.landmark}` : "You have arrived";
+  }
+}
 
 /** Tier 2: LLM when a key exists; falls back to tier 1 on any failure. */
 export async function translateToSteps(transcript: string): Promise<{ steps: Step[]; tier: "llm" | "parser" }> {

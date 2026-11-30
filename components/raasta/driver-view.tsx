@@ -5,9 +5,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
-import { speakHindi, stopSpeaking, useSpeechRecognition } from "@/lib/use-speech";
+import { speakStep, stopSpeaking, useSpeechRecognition } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
-import { extractLandmarkPing } from "@/lib/steps";
+import { extractLandmarkPing, spokenText } from "@/lib/steps";
 
 export default function DriverView() {
   const s = useSession();
@@ -41,16 +41,10 @@ export default function DriverView() {
 
   const currentStep = s.steps[s.current];
 
-  // announce each step in Hindi
+  // speak each step so the driver does not need to look
   useEffect(() => {
     if (phase === "guiding" && currentStep) {
-      const spoken = currentStep.text
-        .replace(/SEEDHA/i, "seedha")
-        .replace(/RUKO/i, "ruk jao")
-        .replace(/U-TURN/i, "ulta mud jao")
-        .replace(/RIGHT/i, "right")
-        .replace(/LEFT/i, "left");
-      speakHindi(spoken);
+      speakStep(spokenText(currentStep));
     }
     return () => stopSpeaking();
   }, [phase, s.current]);
@@ -60,10 +54,10 @@ export default function DriverView() {
     const result = await listen();
     if (!result || result.confidence < 0.5) {
       if (failedOnce) {
-        setMicError("Voice samajh nahi aaya — landmark type kar do");
+        setMicError("Could not hear that. Type the landmark instead.");
       } else {
         setFailedOnce(true);
-        setMicError("Ek baar aur bolo");
+        setMicError("Say it once more");
       }
       return;
     }
@@ -76,7 +70,7 @@ export default function DriverView() {
       lat = pos.coords.latitude;
       lng = pos.coords.longitude;
     } catch {
-      // location unavailable — ping continues without it
+      // location unavailable, the ping continues without it
     }
     s.setPing({ quote: result.transcript, landmark, lat, lng });
     s.setView("customer");
@@ -101,13 +95,13 @@ export default function DriverView() {
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
         {phase === "waiting" ? (
           <>
-            <div className="animate-pulse text-2xl font-semibold">Customer message aa raha hai…</div>
-            <p className="text-sm text-white/60">Ruko, steps aayenge yahin.</p>
+            <div className="animate-pulse text-2xl font-semibold">Waiting for your customer</div>
+            <p className="text-sm text-white/60">Their steps will appear here</p>
           </>
         ) : (
           <>
-            <h1 className="text-3xl font-bold">Raasta bhatak gaya?</h1>
-            <p className="text-white/60">Customer se awaaz me raasta pucho</p>
+            <h1 className="text-3xl font-bold">Lost on the way?</h1>
+            <p className="text-white/60">Ask your customer for directions</p>
             <button
               onClick={askForHelp}
               disabled={listening}
@@ -120,7 +114,7 @@ export default function DriverView() {
               {listening ? "…" : "🎤"}
             </button>
             {micError && <p className="text-sm text-orange-400">{micError}</p>}
-            {micError?.includes("type") && (
+            {micError?.includes("Type") && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -132,12 +126,12 @@ export default function DriverView() {
                 <input
                   value={typedLandmark}
                   onChange={(e) => setTypedLandmark(e.target.value)}
-                  placeholder="Landmark type karo, e.g. IDFC Bank"
+                  placeholder="Type the landmark, e.g. IDFC Bank"
                   className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-center text-white placeholder:text-white/40"
                 />
               </form>
             )}
-            {!supported && <p className="text-xs text-white/50">Mic not supported in this browser — type your landmark.</p>}
+            {!supported && <p className="text-xs text-white/50">Mic is not supported in this browser. Type the landmark instead.</p>}
           </>
         )}
       </div>
@@ -147,9 +141,8 @@ export default function DriverView() {
   if (phase === "done") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-        <div className="text-6xl">🤝</div>
-        <h1 className="text-3xl font-bold">Session khatam ho gaya</h1>
-        <p className="text-white/60">Mil gaya. Safe ride!</p>
+        <h1 className="text-3xl font-bold">Session ended</h1>
+        <p className="text-white/60">Delivered. Safe ride!</p>
       </div>
     );
   }
@@ -159,7 +152,7 @@ export default function DriverView() {
       <div className="flex flex-1 flex-col">
         {locationWeak && (
           <div className="bg-orange-500/90 px-4 py-2 text-center text-sm font-semibold text-black">
-            Location weak — last steps dikh rahe hai
+            Location weak. Showing your last steps.
           </div>
         )}
         <button onClick={advance} className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center">
@@ -167,11 +160,11 @@ export default function DriverView() {
             {currentStep?.action === "left" ? "⬅️" : currentStep?.action === "right" ? "➡️" : currentStep?.action === "uturn" ? "🔁" : currentStep?.action === "stop" ? "🛑" : "⬆️"}
           </span>
           <span className="text-5xl font-extrabold leading-tight">{currentStep?.text}</span>
-          {currentStep?.landmark && <span className="text-lg text-white/70">📍 {currentStep.landmark}</span>}
+          {currentStep?.landmark && <span className="text-lg text-white/70">Landmark: {currentStep.landmark}</span>}
           {s.steps[s.current + 1] && (
-            <span className="text-xl text-white/30">next: {s.steps[s.current + 1].text}</span>
+            <span className="text-xl text-white/30">Next: {s.steps[s.current + 1].text}</span>
           )}
-          <span className="absolute bottom-10 text-sm text-white/40">tap = agla step</span>
+          <span className="absolute bottom-10 text-sm text-white/40">Tap for the next step</span>
         </button>
       </div>
     );
@@ -180,7 +173,7 @@ export default function DriverView() {
   // arrived
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-      <h1 className="text-4xl font-bold">Pahunch gaye?</h1>
+      <h1 className="text-4xl font-bold">Reached?</h1>
       <div className="flex w-full max-w-xs flex-col gap-3">
         <button
           onClick={() => {
@@ -189,7 +182,7 @@ export default function DriverView() {
           }}
           className="rounded-2xl bg-white py-5 text-xl font-bold text-black active:scale-[0.98]"
         >
-          Haan, mil gaya ✅
+          Yes, reached
         </button>
         <button
           onClick={() => {
@@ -200,7 +193,7 @@ export default function DriverView() {
           }}
           className="rounded-2xl border border-white/20 py-5 text-xl font-bold text-white active:scale-[0.98]"
         >
-          Nahi ❌
+          Not yet
         </button>
       </div>
     </div>

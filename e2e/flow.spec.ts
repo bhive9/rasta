@@ -25,16 +25,16 @@ test("driver asks by voice, ping lands on customer view", async ({ page }) => {
   await mic(page).click();
 
   // ping on the customer view with the quoted line and location
-  await expect(page.getByText("Driver bol raha hai")).toBeVisible();
+  await expect(page.getByText("The driver says")).toBeVisible();
   await expect(page.getByText("Mere left pe IDFC bank hai")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Driver ki location dekho" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open driver location" })).toBeVisible();
 });
 
 test("customer directions become driver step cards, tap advances, completion ends session", async ({ page }) => {
   // 1. driver ping
   await say(page, "Mere left pe IDFC bank hai");
   await mic(page).click();
-  await expect(page.getByText("Driver bol raha hai")).toBeVisible();
+  await expect(page.getByText("The driver says")).toBeVisible();
 
   // 2. customer holds to speak
   await say(page, "Yaha se 100 meter right le lo");
@@ -43,53 +43,53 @@ test("customer directions become driver step cards, tap advances, completion end
   await hold(page).dispatchEvent("mouseup");
 
   // 3. auto-switch to driver with the step card
-  await expect(page.getByText("100m baad RIGHT")).toBeVisible();
+  await expect(page.getByText("RIGHT after 100m")).toBeVisible();
 
   // 4. tap to advance -> completion
-  await page.getByText("100m baad RIGHT").click();
-  await expect(page.getByText("Pahunch gaye?")).toBeVisible();
+  await page.getByText("RIGHT after 100m").click();
+  await expect(page.getByText("Reached?")).toBeVisible();
 
   // 5. "Haan, mil gaya" ends the session on the driver view
-  await page.getByRole("button", { name: /Haan, mil gaya/ }).click();
-  await expect(page.getByText("Session khatam", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: /Yes, reached/ }).click();
+  await expect(page.getByText("Session ended")).toBeVisible();
 
   // and the customer view also sees it ended
   await toggleTo(page, "customer");
-  await expect(page.getByText("Session khatam", { exact: false })).toBeVisible();
+  await expect(page.getByText("Session ended")).toBeVisible();
 });
 
 test("low-confidence customer speech asks to retry, does not generate steps", async ({ page }) => {
   await say(page, "Mere left pe IDFC bank hai");
   await mic(page).click();
-  await expect(page.getByText("Driver bol raha hai")).toBeVisible();
+  await expect(page.getByText("The driver says")).toBeVisible();
 
   await say(page, ["yaha se kuch kuch right", 0.3]);
   await hold(page).dispatchEvent("mousedown");
   await page.waitForTimeout(150);
   await hold(page).dispatchEvent("mouseup");
 
-  await expect(page.getByText("Samajh nahi aaya, dobara bolein")).toBeVisible();
+  await expect(page.getByText("Didn't catch that. Please try again.")).toBeVisible();
   await toggleTo(page, "driver");
-  await expect(page.getByText("Customer message aa raha hai…")).toBeVisible(); // still waiting, no cards
-  await expect(page.getByText("100m baad RIGHT")).toBeHidden();
+  await expect(page.getByText("Waiting for your customer")).toBeVisible(); // still waiting, no cards
+  await expect(page.getByText("RIGHT after 100m")).toBeHidden();
 });
 
 test("customer self-correction replaces the previous instruction", async ({ page }) => {
   await say(page, "Mere left pe IDFC bank hai");
   await mic(page).click();
-  await expect(page.getByText("Driver bol raha hai")).toBeVisible();
+  await expect(page.getByText("The driver says")).toBeVisible();
 
   await say(page, "Yaha se 100 meter right le lo");
   await hold(page).dispatchEvent("mousedown");
   await page.waitForTimeout(150);
   await hold(page).dispatchEvent("mouseup");
-  await expect(page.getByText("100m baad RIGHT")).toBeVisible();
+  await expect(page.getByText("RIGHT after 100m")).toBeVisible();
 
   // driver advances through the step, then says he's lost -> re-describe
-  await page.getByText("100m baad RIGHT").click();
-  await expect(page.getByText("Pahunch gaye?")).toBeVisible();
-  await page.getByRole("button", { name: /Nahi/ }).click();
-  await expect(page.getByText(/raasta alag lag raha hai/i)).toBeVisible();
+  await page.getByText("RIGHT after 100m").click();
+  await expect(page.getByText("Reached?")).toBeVisible();
+  await page.getByRole("button", { name: /Not yet/ }).click();
+  await expect(page.getByText("The driver says the route seems wrong. Please describe it again.")).toBeVisible();
 
   await say(page, "nahi nahi, left le lo");
   await hold(page).dispatchEvent("mousedown");
@@ -102,16 +102,16 @@ test("customer self-correction replaces the previous instruction", async ({ page
 
 test("two failed driver attempts fall back to typing a landmark", async ({ page }) => {
   await mic(page).click(); // no transcript -> failure 1
-  await expect(page.getByText("Ek baar aur bolo")).toBeVisible();
+  await expect(page.getByText("Say it once more")).toBeVisible();
   await mic(page).click(); // failure 2
-  await expect(page.getByPlaceholder(/Landmark type karo/)).toBeVisible();
+  await expect(page.getByPlaceholder(/Type the landmark/)).toBeVisible();
 
   await say(page, undefined);
-  await page.getByPlaceholder(/Landmark type karo/).fill("IDFC Bank");
-  await page.getByPlaceholder(/Landmark type karo/).press("Enter");
+  await page.getByPlaceholder(/Type the landmark/).fill("IDFC Bank");
+  await page.getByPlaceholder(/Type the landmark/).press("Enter");
 
-  await expect(page.getByText("Driver bol raha hai")).toBeVisible();
-  await expect(page.getByText("📍 IDFC Bank")).toBeVisible();
+  await expect(page.getByText("The driver says")).toBeVisible();
+  await expect(page.getByText("Landmark: Idfc Bank")).toBeVisible();
 });
 
 test("demo toggle switches views without reloading", async ({ page }) => {
