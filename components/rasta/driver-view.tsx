@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "./session";
 import { speakStep, stopSpeaking, useSpeechCapture } from "@/lib/use-speech";
-import { cn } from "@/lib/utils";
+import { ArrowUp, Check, CornerDownLeft, CornerDownRight, MapPin, Mic, MoveUp, Octagon, Square, Undo2 } from "lucide-react";
 
 
 export default function DriverView() {
@@ -18,6 +18,7 @@ export default function DriverView() {
   const [showTyped, setShowTyped] = useState(false);
   const [locationWeak, setLocationWeak] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   // online/offline for the "Location weak" banner
   useEffect(() => {
@@ -59,6 +60,8 @@ export default function DriverView() {
       if (!ok) setMicError("Mic access is off. Allow the mic, then tap again.");
       return;
     }
+    setSending(true);
+    try {
     const result = await stop();
     if ("text" in result) {
       // Gemini extracts the landmark from the driver's words
@@ -101,6 +104,12 @@ export default function DriverView() {
       setMicError("Could not hear that");
       setShowTyped(true);
     }
+    } catch {
+      setMicError("Could not send your landmark. Check your connection and try again.");
+      setShowTyped(true);
+    } finally {
+      setSending(false);
+    }
   }, [recording, start, stop, s, failedOnce]);
 
   const reset = () => {
@@ -111,121 +120,104 @@ export default function DriverView() {
     setMicError(null);
   };
 
+  const TurnIcon = currentStep?.action === "left" ? CornerDownLeft
+    : currentStep?.action === "right" ? CornerDownRight
+      : currentStep?.action === "uturn" ? Undo2
+        : currentStep?.action === "stop" ? Octagon : ArrowUp;
+
   if (phase === "ask" || phase === "waiting") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+      <section className="driver-intro screen-padding">
+        <div className="intro-copy">
+          <p className="eyebrow">Customer directions</p>
+          <h1>{phase === "waiting" ? "Waiting for directions" : "Find the last few turns"}</h1>
+          <p className="secondary-copy">{phase === "waiting"
+            ? "Directions will appear here."
+            : "Tell them what’s nearby."}</p>
+        </div>
         {phase === "waiting" ? (
-          <>
-            <div className="animate-pulse text-2xl font-semibold">Waiting for your customer</div>
-            <p className="text-sm text-white/60">Their steps will appear here</p>
-          </>
+          <div className="waiting-message" role="status">
+            <MapPin aria-hidden="true" />
+            <div><span>Landmark sent</span><p>{s.ping?.landmark || s.ping?.quote}</p></div>
+          </div>
         ) : (
-          <>
-            <h1 className="text-3xl font-bold">Lost on the way?</h1>
-            <p className="text-white/60">Ask your customer for directions</p>
-            <button
-              onClick={micTap}
-              aria-label="Ask for help"
-              className={cn(
-                "flex h-36 w-36 items-center justify-center rounded-full text-4xl font-bold transition-transform active:scale-95",
-                recording ? "bg-accent animate-pulse text-white" : "bg-white text-black"
-              )}
-            >
-              {recording ? "🛑" : "🎤"}
+          <div className="voice-area">
+            <p className="voice-prompt">{recording ? "Listening…" : "What can you see?"}</p>
+            <button onClick={micTap} aria-label="Ask for help" aria-pressed={recording}
+              aria-describedby="driver-mic-hint" disabled={sending}
+              className={`voice-button ${recording ? "is-recording" : ""}`}>
+              {recording ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
             </button>
-            <p className="text-xs text-white/40">{recording ? "Tap again to send" : "Tap, speak, tap again"}</p>
-            {micError && <p className="text-sm text-orange-400">{micError}</p>}
+            <div className="voice-caption" role="status">
+              <span>{sending ? "Sending…" : recording ? "Tap to send" : "Tap to speak"}</span>
+              <p id="driver-mic-hint">{recording ? "A shop, building or landmark" : "For example, “IDFC Bank”"}</p>
+            </div>
+            {micError && <p role="alert" className="notice">{micError}</p>}
             {showTyped && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  s.setPing({ quote: typedLandmark, landmark: typedLandmark });
-                  s.setView("customer");
-                }}
-                className="w-full"
-              >
-                <input
-                  autoFocus
-                  value={typedLandmark}
-                  onChange={(e) => setTypedLandmark(e.target.value)}
-                  placeholder="Type the landmark, e.g. IDFC Bank"
-                  className="w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-center text-white placeholder:text-white/40"
-                />
+              <form className="landmark-form" onSubmit={(event) => {
+                event.preventDefault();
+                const landmark = typedLandmark.trim();
+                if (!landmark) return;
+                s.setPing({ quote: landmark, landmark });
+                s.setView("customer");
+              }}>
+                <label htmlFor="landmark">Nearby landmark</label>
+                <input id="landmark" autoFocus required value={typedLandmark}
+                  onChange={(event) => setTypedLandmark(event.target.value)}
+                  placeholder="Type the landmark, e.g. IDFC Bank" />
+                <button className="primary-button" type="submit" disabled={!typedLandmark.trim()}>Send landmark</button>
               </form>
             )}
-          </>
+          </div>
         )}
-      </div>
+        <p className="safety-note">Stop somewhere safe first</p>
+      </section>
     );
   }
 
   if (phase === "done") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="text-3xl font-bold">Session ended</h1>
-        <p className="text-white/60">Delivered. Safe ride!</p>
-      </div>
+      <section className="finish-screen screen-padding">
+        <Check className="finish-symbol" aria-hidden="true" />
+        <h1>Session ended</h1>
+        <p className="secondary-copy">Delivered.</p>
+      </section>
     );
   }
 
   if (phase === "guiding") {
     return (
-      <div className="flex flex-1 flex-col">
-        {locationWeak && (
-          <div className="bg-orange-500/90 px-4 py-2 text-center text-sm font-semibold text-black">
-            Location weak. Showing your last steps.
-          </div>
-        )}
-        <button
-          onClick={() => {
-            if (!currentStep) return;
-            if (s.current + 1 < s.steps.length) s.setCurrent(s.current + 1);
-            else s.setArrived(true);
-          }}
-          className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
-        >
-          <span className={cn("text-8xl", currentStep?.action === "stop" && "text-red-400")}>
-            {currentStep?.action === "left" ? "⬅️" : currentStep?.action === "right" ? "➡️" : currentStep?.action === "uturn" ? "🔁" : currentStep?.action === "stop" ? "🛑" : "⬆️"}
-          </span>
-          <span className="text-5xl font-extrabold leading-tight">{currentStep?.text}</span>
-          {currentStep?.landmark && <span className="text-lg text-white/70">Landmark: {currentStep.landmark}</span>}
-          {s.steps[s.current + 1] && (
-            <span className="text-xl text-white/30">Next: {s.steps[s.current + 1].text}</span>
-          )}
-          <span className="absolute bottom-10 text-sm text-white/40">Tap for the next step</span>
+      <section className="guidance-screen">
+        {locationWeak && <p role="status" className="notice">Location weak</p>}
+        <div className="guidance-meta"><span>Directions</span><span>Step {s.current + 1} of {s.steps.length}</span></div>
+        <button className="turn-button" onClick={() => {
+          if (!currentStep) return;
+          if (s.current + 1 < s.steps.length) s.setCurrent(s.current + 1);
+          else s.setArrived(true);
+        }}>
+          <TurnIcon className="turn-symbol" strokeWidth={2} aria-hidden="true" />
+          <h1>{currentStep?.text}</h1>
+          {currentStep?.landmark && <span className="turn-landmark">Landmark: {currentStep.landmark}</span>}
+          <span className="advance-label">{s.current + 1 < s.steps.length ? "Next step" : "I’m here"}<MoveUp aria-hidden="true" /></span>
         </button>
-      </div>
+        <div className="next-step">
+          <span className="route-node" aria-hidden="true" />
+          <div><p>{s.steps[s.current + 1] ? "Next turn" : "Last step"}</p><span>{s.steps[s.current + 1]?.text || "Check you’ve arrived"}</span></div>
+        </div>
+      </section>
     );
   }
 
-  // arrived
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-      <h1 className="text-4xl font-bold">Reached?</h1>
-      <div className="flex w-full max-w-xs flex-col gap-3">
-        <button
-          onClick={() => {
-            reset();
-            s.setDone(true);
-          }}
-          className="rounded-2xl bg-white py-5 text-xl font-bold text-black active:scale-[0.98]"
-        >
-          Yes, reached
-        </button>
-        <button
-          onClick={() => {
-            reset();
-            s.setSteps([]);
-            s.setRedescribe(true);
-            s.setView("customer");
-          }}
-          className="rounded-2xl border border-white/20 py-5 text-xl font-bold text-white active:scale-[0.98]"
-        >
-          Not yet
-        </button>
+    <section className="finish-screen screen-padding">
+      <MapPin className="finish-symbol" aria-hidden="true" />
+      <h1>Reached?</h1>
+      <div className="completion-actions">
+        <button className="primary-button" onClick={() => { reset(); s.setDone(true); }}>Yes, reached</button>
+        <button className="secondary-button" onClick={() => {
+          reset(); s.setSteps([]); s.setRedescribe(true); s.setView("customer");
+        }}>Not yet</button>
       </div>
-    </div>
+    </section>
   );
 }
-
-

@@ -11,7 +11,8 @@ const mic = (page: Page) => page.getByRole("button", { name: "Ask for help" });
 const hold = (page: Page) => page.getByTestId("hold-to-speak");
 
 async function toggleTo(page: Page, view: "driver" | "customer") {
-  await page.getByRole("button", { name: view, exact: true }).click();
+  const label = view === "driver" ? "Driver" : "Customer";
+  await page.getByRole("button", { name: label, exact: true }).click();
 }
 
 /** Script what the STT service answers for the next capture(s). */
@@ -114,7 +115,7 @@ test("low-confidence STT does not guess: empty text means a retry", async ({ pag
 
   // driver is still waiting, no steps were generated
   await toggleTo(page, "driver");
-  await expect(page.getByText("Waiting for your customer")).toBeVisible();
+  await expect(page.getByText("Waiting for directions")).toBeVisible();
   await expect(page.getByText("RIGHT after 100m")).toBeHidden();
 });
 
