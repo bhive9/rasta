@@ -1,16 +1,20 @@
 import { defineConfig } from "@playwright/test";
 
+// Tests run on a separate port so they always start a fresh server for the
+// current build — a reused stale server silently 400s its chunks.
+const PORT = 3100;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   use: {
-    baseURL: "http://localhost:3000",
-    // Chrome-like context so Web Speech APIs are exercised through our mocks
+    baseURL: `http://localhost:${PORT}`,
     browserName: "chromium",
   },
   webServer: {
-    command: "npm run start",
-    url: "http://localhost:3000",
+    command: `npx next start -p ${PORT}`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
+    timeout: 60_000,
   },
 });

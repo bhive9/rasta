@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { MOCK_SPEECH } from "./mock-speech";
 
 test.beforeEach(async ({ context, page }) => {
-  await context.grantPermissions(["geolocation"], { origin: "http://localhost:3000" });
+  await context.grantPermissions(["geolocation"], { origin: "http://localhost:3100" });
   await context.setGeolocation({ latitude: 12.9716, longitude: 77.5946 });
   await page.addInitScript(MOCK_SPEECH);
   await page.goto("/");
