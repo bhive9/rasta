@@ -12,7 +12,7 @@ export const MOCK_SPEECH = `
       clearTimeout(this._t);
       const t = window.__transcript;
       if (t === undefined || t === null) {
-        this.onerror && this.onerror({ error: "not-allowed" });
+        this.onerror && this.onerror({ error: window.__speechError || "not-allowed" });
       } else {
         const [text, conf] = Array.isArray(t) ? t : [t, 0.95];
         this.onresult && this.onresult({ results: [[{ transcript: text, confidence: conf }]] });

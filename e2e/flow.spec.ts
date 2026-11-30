@@ -100,7 +100,23 @@ test("customer self-correction replaces the previous instruction", async ({ page
   await expect(page.getByText(/RIGHT/)).toBeHidden();
 });
 
+test("denied mic permission asks for access, not a retry", async ({ page }) => {
+  // no transcript set: the mock fires a permission error
+  await mic(page).click();
+  await expect(page.getByText("Mic access is off. Allow the mic, then tap again.")).toBeVisible();
+  await expect(page.getByText("Say it once more")).toBeHidden();
+});
+
+test("silence asks the driver to repeat, then falls back to typing", async ({ page }) => {
+  await page.evaluate(() => { (window as any).__speechError = "no-speech"; });
+  await mic(page).click();
+  await expect(page.getByText("Say it once more")).toBeVisible();
+  await mic(page).click();
+  await expect(page.getByPlaceholder(/Type the landmark/)).toBeVisible();
+});
+
 test("two failed driver attempts fall back to typing a landmark", async ({ page }) => {
+  await page.evaluate(() => { (window as any).__speechError = "no-speech"; });
   await mic(page).click(); // no transcript -> failure 1
   await expect(page.getByText("Say it once more")).toBeVisible();
   await mic(page).click(); // failure 2

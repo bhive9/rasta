@@ -13,6 +13,7 @@ export default function DriverView() {
   const s = useSession();
   const { listening, listen, supported } = useSpeechRecognition();
   const [typedLandmark, setTypedLandmark] = useState("");
+  // "Type" in the error message opens the typed-landmark input
   const [failedOnce, setFailedOnce] = useState(false);
   const [locationWeak, setLocationWeak] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
@@ -52,8 +53,13 @@ export default function DriverView() {
   const askForHelp = useCallback(async () => {
     setMicError(null);
     const result = await listen();
-    if (!result || result.confidence < 0.5) {
-      if (failedOnce) {
+    const err = !result || result.confidence < 0.5 ? (!result ? null : result.error ?? "low-confidence") : undefined;
+    if (err !== undefined) {
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        setMicError("Mic access is off. Allow the mic, then tap again.");
+      } else if (err === "audio-capture") {
+        setMicError("No microphone found. Type the landmark instead.");
+      } else if (failedOnce && err !== "low-confidence") {
         setMicError("Could not hear that. Type the landmark instead.");
       } else {
         setFailedOnce(true);
@@ -61,6 +67,7 @@ export default function DriverView() {
       }
       return;
     }
+    if (!result) return; // unreachable, satisfies the type checker
     const landmark = extractLandmarkPing(result.transcript);
     let lat: number | undefined, lng: number | undefined;
     try {

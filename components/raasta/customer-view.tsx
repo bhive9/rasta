@@ -15,7 +15,7 @@ export default function CustomerView() {
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [tierNote, setTierNote] = useState<string | null>(null);
-  const listenRef = useRef<Promise<{ transcript: string; confidence: number } | null> | null>(null);
+  const listenRef = useRef<ReturnType<typeof listen> | null>(null);
 
   const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
@@ -31,6 +31,11 @@ export default function CustomerView() {
     setSending(true);
     stop(); // release ends the recording
     const result = await listenRef.current;
+    if (result?.error === "not-allowed" || result?.error === "service-not-allowed") {
+      setSending(false);
+      setRetryMsg("Mic access is off. Allow the mic and try again.");
+      return;
+    }
     if (!result || result.confidence < 0.5) {
       setSending(false);
       setRetryMsg("Didn't catch that. Please try again.");

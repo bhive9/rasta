@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type RecognitionResult = { transcript: string; confidence: number };
+type RecognitionResult = { transcript: string; confidence: number; error?: string };
 
 export function speechSupported(): boolean {
   return typeof window !== "undefined" && !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -35,8 +35,8 @@ export function useSpeechRecognition(lang = "hi-IN") {
         const r = e.results[0][0];
         resolve({ transcript: r.transcript, confidence: r.confidence ?? 0 });
       };
-      rec.onerror = () => {
-        resolveRef.current?.(null);
+      rec.onerror = (e: any) => {
+        resolveRef.current?.({ transcript: "", confidence: 0, error: e?.error ?? "unknown" });
         resolveRef.current = null;
       };
       rec.onend = () => {
