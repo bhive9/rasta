@@ -2,53 +2,47 @@
 
 // Customer screen: see the driver's ping, hold to speak directions.
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useSession } from "./session";
-import { useVoiceCapture } from "@/lib/use-speech";
+import { useSpeechCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
 import type { Step } from "@/lib/steps";
 
 export default function CustomerView() {
   const s = useSession();
-  const { listening, listen, stop, resolveCapture, startRecording, supported } = useVoiceCapture();
+  const { recording, start, stop } = useSpeechCapture();
   const [holding, setHolding] = useState(false);
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [tierNote, setTierNote] = useState<string | null>(null);
-  const listenRef = useRef<ReturnType<typeof listen> | null>(null);
 
   const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
   const holdStart = async () => {
     setRetryMsg(null);
     setHolding(true);
-    await startRecording(); // parallel recording for the server STT fallback
-    listenRef.current = listen(); // recognition starts on press
+    await start(); // recording starts on press
   };
 
   const holdEnd = async () => {
     if (!holding) return;
     setHolding(false);
     setSending(true);
-    stop(); // release ends the recording
-    const pending = listenRef.current ?? listen();
-    listenRef.current = null;
-    const result = await resolveCapture(pending);
-    if (result.error === "not-allowed" || result.error === "service-not-allowed") {
+    const result = await stop(); // release ends recording, sends to STT
+    if (!("text" in result)) {
       setSending(false);
-      setRetryMsg("Mic access is off. Allow the mic and try again.");
-      return;
-    }
-    if (result.confidence < 0.5) {
-      setSending(false);
-      setRetryMsg(`Didn't catch that${result.error ? ` (mic error: ${result.error})` : ""}. Please try again.`);
+      if (result.error === "key-missing") {
+        setRetryMsg("Speech key not set: add ELEVENLABS_API_KEY to .env and restart");
+      } else {
+        setRetryMsg("Didn't catch that. Please try again.");
+      }
       return;
     }
     try {
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript: result.transcript }),
+        body: JSON.stringify({ transcript: result.text }),
       });
       const data = await res.json();
       const steps: Step[] = data.steps ?? [];
@@ -150,21 +144,21 @@ export default function CustomerView() {
       <div className="mt-auto flex flex-col items-center gap-3">
         {retryMsg && <p className="text-center text-sm font-semibold text-orange-400">{retryMsg}</p>}
         {tierNote && <p className="text-center text-xs text-white/40">{tierNote}</p>}
-        {!supported && <p className="text-center text-xs text-white/50">Mic is not supported in this browser.</p>}
         <button
           data-testid="hold-to-speak"
-          disabled={sending || !supported}
+          disabled={sending}
           onMouseDown={holdStart}
           onMouseUp={holdEnd}
+          onMouseLeave={(e) => holding && holdEnd()}
           onTouchStart={(e) => { e.preventDefault(); holdStart(); }}
           onTouchEnd={(e) => { e.preventDefault(); holdEnd(); }}
           className={cn(
             "h-40 w-40 select-none rounded-full text-xl font-bold transition-all active:scale-95",
-            holding ? "scale-110 bg-accent text-white animate-pulse" : "bg-white text-black",
-            (sending || !supported) && "opacity-50"
+            holding || recording ? "scale-110 bg-accent text-white animate-pulse" : "bg-white text-black",
+            sending && "opacity-50"
           )}
         >
-          {sending ? "…" : holding ? "Listening…" : "Hold to speak"}
+          {sending ? "…" : holding || recording ? "Listening…" : "Hold to speak"}
         </button>
         <p className="text-xs text-white/40">Hold while speaking, release to send</p>
         <button onClick={() => s.setDone(true)} className="text-sm font-semibold text-white/60 underline underline-offset-4">

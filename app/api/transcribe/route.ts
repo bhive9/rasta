@@ -5,7 +5,7 @@ import { serverTranscribe } from "@/lib/stt";
 // fails. Providers, in order: ElevenLabs Scribe, Google Speech-to-Text.
 export async function POST(req: Request) {
   const out = await serverTranscribe(await req.blob(), {
-    elevenlabs: process.env.ELEVENLABS_API_KEY,
+    elevenlabs: process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY,
     google: process.env.GOOGLE_STT_KEY,
   });
   if ("keyMissing" in out) {

@@ -37,7 +37,7 @@ test("elevenlabsTranscribe posts to Scribe with the api key and parses the text"
   mock.method(globalThis, "fetch", async (url, opts) => {
     calls.push({ url: String(url), opts });
     return new Response(
-      JSON.stringify({ language_code: "hin", transcription: { text: "Mere left pe IDFC bank hai" } }),
+      JSON.stringify({ language_code: "hin", text: "Mere left pe IDFC bank hai" }),
       { status: 200 }
     );
   });

@@ -16,8 +16,9 @@ export async function elevenlabsTranscribe(blob: Blob, key: string): Promise<Stt
     });
     if (!res.ok) return { failed: true };
     const data = await res.json();
-    const text = data.transcription?.text;
-    return text ? { text } : { failed: true };
+    // Scribe puts the text at the top level; accept the nested form too
+    const text = data.text ?? data.transcription?.text;
+    return typeof text === "string" && text.trim() ? { text } : { failed: true };
   } catch {
     return { failed: true };
   }
