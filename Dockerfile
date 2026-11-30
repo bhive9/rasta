@@ -7,6 +7,9 @@ FROM node:20-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Optional: baked into the client bundle for the Street View demo.
+ARG NEXT_PUBLIC_GOOGLE_MAPS_KEY=""
+ENV NEXT_PUBLIC_GOOGLE_MAPS_KEY=$NEXT_PUBLIC_GOOGLE_MAPS_KEY
 RUN npm run build
 
 FROM node:20-alpine

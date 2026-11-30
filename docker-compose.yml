@@ -1,9 +1,11 @@
 services:
   rasta:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_GOOGLE_MAPS_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_KEY:-}
     ports:
       - "3000:3000"
-    # No environment variables needed: Rasta starts fully keyless.
-    # Optional: mount a .env for the LLM/Maps upgrade tiers.
-    # env_file:
-    #   - .env
+    # The core flow needs no env. For the optional Street View image, put
+    # NEXT_PUBLIC_GOOGLE_MAPS_KEY in .env and rebuild:
+    #   docker compose up --build

@@ -40,6 +40,14 @@ Rasta needs two keys for the voice flow, both in `.env`:
 - `GEMINI_API_KEY`: Gemini turns the transcript into route steps and extracts landmarks
 - `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (optional): Street View image in the ping; a "key not set" placeholder without it
 
+For the Docker demo, put the Maps key in `.env` and rebuild:
+
+```bash
+docker compose up --build
+```
+
+Compose reads `.env` and passes the key as a build arg, since `NEXT_PUBLIC_*` values are baked into the client bundle at build time.
+
 The app itself starts keyless: the main screen renders, and key-gated features show a clear message instead of failing.
 
 ## Dev

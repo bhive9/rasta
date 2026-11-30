@@ -1,0 +1,34 @@
+# Keep local dependencies, build output, and secrets out of the image.
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+
+# Never bake local env files into the image.
+.env
+.env.*
+!.env.example
+
+# Local tooling and VCS metadata.
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Logs and caches.
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+
+# Not needed to build or run the app.
+.agents
+openspec
+e2e
+test
+playwright.config.ts
+README.md
+requirements.md
