@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test test/api/transcribe.test.mjs test/api/translate.test.mjs",
+    "test": "node --test test/api/transcribe.test.mjs test/api/chat.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { translateWithGemini } from "@/lib/translate";
+import { chatWithGemini } from "@/lib/chat";
 
 // Direction translation: Google Gemini. Key-gated.
 export async function POST(req: Request) {
@@ -10,10 +10,10 @@ export async function POST(req: Request) {
   if (mode !== "steps" && mode !== "ping") {
     return NextResponse.json({ error: "mode required (steps|ping)" }, { status: 400 });
   }
-  const out = await translateWithGemini(transcript, mode, process.env.GOOGLE_API_KEY);
+  const out = await chatWithGemini(transcript, mode, process.env.GEMINI_API_KEY);
   if ("keyMissing" in out) {
     return NextResponse.json(
-      { error: "key not set", keyMissing: true, hint: "Set GOOGLE_API_KEY in .env" },
+      { error: "key not set", keyMissing: true, hint: "Set GEMINI_API_KEY in .env" },
       { status: 501 }
     );
   }

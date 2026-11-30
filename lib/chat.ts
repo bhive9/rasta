@@ -20,19 +20,19 @@ Rules: keep the spoken order; merge repeated instructions; empty landmark unless
 const PING_PROMPT = `A delivery driver asked a customer for help. Extract the landmark he is near.
 Reply ONLY with JSON: {"landmark":"landmark name or empty string"}`;
 
-export type Translation =
+export type ChatResult =
   | { steps: Step[] }
   | { landmark: string }
   | { keyMissing: true }
   | { failed: true };
 
-export async function translateWithGemini(
+export async function chatWithGemini(
   transcript: string,
   mode: "steps" | "ping",
   key?: string
-): Promise<Translation> {
+): Promise<ChatResult> {
   if (!key) return { keyMissing: true };
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash-lite";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,

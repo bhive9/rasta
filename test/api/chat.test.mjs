@@ -1,4 +1,4 @@
-// Unit test for the Gemini translation used by /api/translate.
+// Unit test for the Gemini translation used by /api/chat.
 // Run via: npm test
 import { test, mock } from "node:test";
 import assert from "node:assert";
@@ -20,9 +20,9 @@ test("geminiTranslate asks Google's LLM with the api key and parses steps", asyn
       { status: 200 }
     );
   });
-  const { translateWithGemini } = await import("../../lib/translate.ts");
+  const { chatWithGemini } = await import("../../lib/chat.ts");
 
-  const out = await translateWithGemini(
+  const out = await chatWithGemini(
     "Go straight, take the first right, stop at Gupta Dental",
     "steps",
     "g-key"
@@ -43,17 +43,17 @@ test("geminiTranslate handles the driver ping mode", async () => {
       { status: 200 }
     )
   );
-  const { translateWithGemini } = await import("../../lib/translate.ts");
-  const out = await translateWithGemini("Mere left pe IDFC bank hai", "ping", "g-key");
+  const { chatWithGemini } = await import("../../lib/chat.ts");
+  const out = await chatWithGemini("Mere left pe IDFC bank hai", "ping", "g-key");
   assert.deepStrictEqual(out, { landmark: "IDFC Bank" });
 });
 
 test("geminiTranslate without a key reports keyMissing; errors report failed", async () => {
-  const mod = await import("../../lib/translate.ts");
-  const out = await mod.translateWithGemini("x", "steps", undefined);
+  const mod = await import("../../lib/chat.ts");
+  const out = await mod.chatWithGemini("x", "steps", undefined);
   assert.deepStrictEqual(out, { keyMissing: true });
 
   mock.method(globalThis, "fetch", async () => new Response("{}", { status: 500 }));
-  const bad = await mod.translateWithGemini("x", "steps", "g-key");
+  const bad = await mod.chatWithGemini("x", "steps", "g-key");
   assert.deepStrictEqual(bad, { failed: true });
 });

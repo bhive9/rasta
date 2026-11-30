@@ -37,7 +37,7 @@ Note: the mic records in any browser (Chromium recommended) and transcribes thro
 Rasta needs two keys for the voice flow, both in `.env`:
 
 - `ELEVENLABS_API_KEY`: speech-to-text (ElevenLabs Scribe) for driver and customer speech
-- `GOOGLE_API_KEY`: Gemini turns the transcript into route steps and extracts landmarks
+- `GEMINI_API_KEY`: Gemini turns the transcript into route steps and extracts landmarks
 - `NEXT_PUBLIC_GOOGLE_MAPS_KEY` (optional): Street View image in the ping; a "key not set" placeholder without it
 
 The app itself starts keyless: the main screen renders, and key-gated features show a clear message instead of failing.

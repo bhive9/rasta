@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useSession } from "./session";
 import { useSpeechCapture } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
-import type { Step } from "@/lib/translate";
+import type { Step } from "@/lib/chat";
 
 export default function CustomerView() {
   const s = useSession();
@@ -38,7 +38,7 @@ export default function CustomerView() {
       return;
     }
     try {
-      const res = await fetch("/api/translate", {
+      const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transcript: result.text, mode: "steps" }),
@@ -47,7 +47,7 @@ export default function CustomerView() {
       const steps: Step[] = data.steps ?? [];
       if (data.keyMissing) {
         setSending(false);
-        setRetryMsg("AI key not set: add GOOGLE_API_KEY to .env and restart");
+        setRetryMsg("AI key not set: add GEMINI_API_KEY to .env and restart");
         return;
       }
       if (steps.length === 0) {

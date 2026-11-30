@@ -62,14 +62,14 @@ export default function DriverView() {
     const result = await stop();
     if ("text" in result) {
       // Gemini extracts the landmark from the driver's words
-      const pingRes = await fetch("/api/translate", {
+      const pingRes = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transcript: result.text, mode: "ping" }),
       });
       const ping = await pingRes.json().catch(() => ({}));
       if (ping.keyMissing) {
-        setMicError("AI key not set: add GOOGLE_API_KEY to .env and restart. Or type the landmark below.");
+        setMicError("AI key not set: add GEMINI_API_KEY to .env and restart. Or type the landmark below.");
         setShowTyped(true);
         return;
       }

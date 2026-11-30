@@ -4,7 +4,7 @@
 // Plain React context; localStorage only for the offline-steps cache.
 
 import { createContext, useContext, useEffect, useState } from "react";
-import type { Step } from "@/lib/translate";
+import type { Step } from "@/lib/chat";
 
 export type View = "driver" | "customer";
 

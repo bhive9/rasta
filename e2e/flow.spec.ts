@@ -25,7 +25,7 @@ function sttReturns(page: Page, text: string | { status: number }) {
 
 /** Script what Gemini answers for the next translation. */
 function geminiReturns(page: Page, data: unknown, status = 200) {
-  return page.route("**/api/translate", (route) => route.fulfill({ status, json: data }));
+  return page.route("**/api/chat", (route) => route.fulfill({ status, json: data }));
 }
 
 const PING = { landmark: "Idfc Bank" };
