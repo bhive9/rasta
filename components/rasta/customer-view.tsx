@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Check, MapPin, Mic, Square } from "lucide-react";
 import { useSession } from "./session";
 import { useSpeechCapture } from "@/lib/use-speech";
@@ -9,34 +9,25 @@ import type { Step } from "@/lib/chat";
 export default function CustomerView() {
   const s = useSession();
   const { recording, start, stop } = useSpeechCapture();
-  const [holding, setHolding] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const captureStart = useRef<Promise<boolean> | null>(null);
   const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY;
 
-  const holdStart = () => {
-    if (captureStart.current || sending) return;
+  const micTap = async () => {
+    if (sending || starting) return;
     setRetryMsg(null);
-    setHolding(true);
-    captureStart.current = start();
-    void captureStart.current.then((ok) => {
+    if (!recording) {
+      setStarting(true);
+      const ok = await start();
+      setStarting(false);
       if (!ok) {
-        setHolding(false);
-        captureStart.current = null;
-        setRetryMsg("Mic access is off. Allow the mic, then try again.");
+        setRetryMsg("Mic access is off. Allow the mic, then tap again.");
       }
-    });
-  };
-
-  const holdEnd = async () => {
-    const pending = captureStart.current;
-    if (!pending) return;
-    captureStart.current = null;
-    setHolding(false);
+      return;
+    }
     setSending(true);
     try {
-      if (!(await pending)) return;
       const result = await stop();
       if (!("text" in result)) {
         setRetryMsg(result.error === "key-missing"
@@ -129,20 +120,15 @@ export default function CustomerView() {
       )}
       <div className="customer-voice">
         {retryMsg && <p role="alert" className="notice">{retryMsg}</p>}
-        <button data-testid="hold-to-speak" disabled={sending} className={`hold-button ${holding || recording ? "is-recording" : ""}`}
-          aria-describedby="customer-mic-hint"
-          onMouseDown={(event) => { if (event.button === 0) holdStart(); }} onMouseUp={holdEnd} onMouseLeave={holdEnd}
-          onTouchStart={(event) => { event.preventDefault(); holdStart(); }}
-          onTouchEnd={(event) => { event.preventDefault(); void holdEnd(); }} onTouchCancel={holdEnd}
-          onKeyDown={(event) => {
-            if (event.key === " " || event.key === "Enter") { event.preventDefault(); if (!event.repeat) holdStart(); }
-          }}
-          onKeyUp={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); void holdEnd(); } }}
-          onBlur={holdEnd}>
-          {holding || recording ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
-          <span>{sending ? "Sending directions…" : holding || recording ? "Listening…" : "Hold to speak"}</span>
+        <button data-testid="customer-mic" type="button" disabled={sending || starting}
+          className={`customer-mic-button ${recording ? "is-recording" : ""}`}
+          aria-pressed={recording} aria-describedby="customer-mic-hint" onClick={() => void micTap()}>
+          {recording ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
+          <span>{sending ? "Sending directions…" : starting ? "Starting mic…" : recording ? "Listening… Tap to send" : "Tap to speak"}</span>
         </button>
-        <p id="customer-mic-hint" className="control-hint">Hold while speaking, release to send</p>
+        <p id="customer-mic-hint" className="control-hint">{sending
+          ? "Sending your directions"
+          : recording ? "Tap again to stop and send" : "Tap once to start recording"}</p>
         <button onClick={() => s.setDone(true)} className="text-button">End session</button>
       </div>
     </section>

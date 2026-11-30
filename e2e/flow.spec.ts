@@ -8,7 +8,7 @@ const CUSTOMER_DIRECTIONS = "Yaha se 100 meter right le lo";
 const CUSTOMER_LEFT = "nahi nahi, left le lo";
 
 const mic = (page: Page) => page.getByRole("button", { name: "Ask for help" });
-const hold = (page: Page) => page.getByTestId("hold-to-speak");
+const customerMic = (page: Page) => page.getByTestId("customer-mic");
 
 async function toggleTo(page: Page, view: "driver" | "customer") {
   const label = view === "driver" ? "Driver" : "Customer";
@@ -42,13 +42,14 @@ async function driverSpeaks(page: Page, text: string | { status: number }) {
   await mic(page).click(); // stop and send
 }
 
-/** Customer: hold to record, release to send. */
+/** Customer: tap to record, tap again to send. */
 async function customerSpeaks(page: Page, text: string | { status: number }, steps: unknown = RIGHT_STEPS) {
   await sttReturns(page, text);
   await geminiReturns(page, steps);
-  await hold(page).dispatchEvent("mousedown");
-  await page.waitForTimeout(150); // speak while held
-  await hold(page).dispatchEvent("mouseup");
+  await customerMic(page).click(); // start recording
+  await expect(customerMic(page)).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(150); // speak while recording
+  await customerMic(page).click(); // stop and send
 }
 
 test.beforeEach(async ({ context, page }) => {
@@ -138,7 +139,7 @@ test("customer self-correction replaces the previous instruction", async ({ page
 
 test("demo toggle switches views without reloading", async ({ page }) => {
   await toggleTo(page, "customer");
-  await expect(hold(page)).toBeVisible();
+  await expect(customerMic(page)).toBeVisible();
   await toggleTo(page, "driver");
   await expect(mic(page)).toBeVisible();
 });

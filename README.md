@@ -26,7 +26,7 @@ The app has one screen with a **demo toggle** (top right) that switches between 
 
 1. **Driver view** → tap the big mic, say e.g. *"Mere left pe IDFC bank hai"* (speak the way you would on a call)
 2. The app transcribes it and sends a ping (quoted line + your location) to the **Customer view**
-3. Switch the toggle to **Customer** → see the ping → **hold** the "Hold to speak" button and say directions; Rasta turns them into English step cards such as "RIGHT after 100m"
+3. Switch the toggle to **Customer** → see the ping → **tap the mic** and say directions, then **tap again** to send; Rasta turns them into English step cards such as "RIGHT after 100m"
 4. The toggle auto-switches back to **Driver** → full-screen step cards, one at a time, with spoken English audio; tap to advance
 5. "Reached?" → Yes ends the session
 
